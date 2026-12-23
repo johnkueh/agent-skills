@@ -39,6 +39,14 @@ scripts/scan.sh --top ~/Library/Caches 15
 `du` totals overstate what deletion frees, because APFS clones and pnpm share
 blocks. Read `df` before and after every batch, and report that delta.
 
+The report also shows two things a home-folder rollup misses: the gap between
+`df` used and what `du` could read (usually Trash or folders hidden without Full
+Disk Access, so ask the user to check the Trash in Finder when it is large), and
+simulator runtimes and devices by name and size. Runtimes can be 20 GB or more.
+
+For an ad-hoc drill-down into one tree, `gdu -n -p <dir>` (`brew install gdu`) is
+a fast parallel `du` with a non-interactive mode.
+
 ## 2. System and dev-tool caches: Mole
 
 ```sh

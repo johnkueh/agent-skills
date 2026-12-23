@@ -180,6 +180,52 @@ report() {
   snaps=$(tmutil listlocalsnapshots / 2>/dev/null | grep -c 'com.apple')
   echo "  $snaps snapshot(s). Purge with: sudo tmutil thinlocalsnapshots / 999999999999 4"
   echo
+  echo "=== Unaccounted (df used minus what du could read) ==="
+  local used_k seen_k
+  used_k=$(df -k /System/Volumes/Data | awk 'NR==2{print $3}')
+  seen_k=$(awk -F'\t' 'NR==FNR { want[$0]=1; next } ($2 in want) { s += $1 } END { print s+0 }' "$CACHE_DIR/roots.txt" "$INDEX")
+  awk -v u="$used_k" -v s="$seen_k" 'BEGIN { printf "  df used %.1fG, du saw %.1fG, gap %.1fG\n", u/1048576, s/1048576, (u-s)/1048576 }'
+  echo "  A gap over ~10G usually means: Trash, folders macOS hides without Full Disk Access"
+  echo "  (Mail, Messages, Safari, Containers of sandboxed apps), or simulator runtimes below."
+  local trash
+  trash=$(du -sk "$HOME/.Trash" 2>/dev/null | awk '{print $1}')
+  if [ -n "$trash" ]; then awk -v t="$trash" 'BEGIN { printf "  Trash: %.2fG\n", t/1048576 }'
+  else echo "  Trash: unreadable from this shell (no Full Disk Access) - check its size in Finder"; fi
+  echo
+  echo "=== Simulators (runtimes live outside home and are missed by the rollup) ==="
+  if command -v xcrun >/dev/null 2>&1; then
+    xcrun simctl runtime list -j 2>/dev/null | /usr/bin/python3 -c '
+import json, sys
+try: d = json.load(sys.stdin)
+except Exception: sys.exit(0)
+rows = sorted(d.values(), key=lambda r: -r.get("sizeBytes", 0))
+for r in rows:
+    print("  %7.2fG  runtime %s %s (%s)%s" % (r.get("sizeBytes", 0) / 2**30, r.get("platformIdentifier", "").split(".")[-1],
+          r.get("version", "?"), r.get("build", "?"), "" if r.get("state") == "Ready" else " state=" + str(r.get("state"))))
+' 2>/dev/null
+    local devdir="$HOME/Library/Developer/CoreSimulator/Devices"
+    if [ -d "$devdir" ]; then
+      xcrun simctl list devices -j 2>/dev/null | /usr/bin/python3 -c '
+import json, os, subprocess, sys
+devdir = sys.argv[1]
+try: d = json.load(sys.stdin)["devices"]
+except Exception: sys.exit(0)
+rows = []
+for rt, devs in d.items():
+    for v in devs:
+        p = os.path.join(devdir, v["udid"])
+        if not os.path.isdir(p): continue
+        out = subprocess.run(["du", "-sk", p], capture_output=True, text=True).stdout.split()
+        kb = int(out[0]) if out else 0
+        rows.append((kb, v["name"], rt.split(".")[-1], v.get("isAvailable", True)))
+for kb, name, rt, ok in sorted(rows, reverse=True)[:12]:
+    print("  %7.2fG  %s (%s)%s" % (kb / 1048576, name, rt, "" if ok else " UNAVAILABLE"))
+' "$devdir" 2>/dev/null
+    fi
+  else
+    echo "  xcrun not found"
+  fi
+  echo
   echo "=== Hidden dot-dirs in home (where the surprises hide) ==="
   awk -F'\t' -v h="$HOME/." 'index($2, h) == 1 { rest = substr($2, length(h) + 1); if (rest != "" && !index(rest, "/")) printf "%d\t.%s\n", $1, rest }' "$INDEX" |
     sort -rn | head -10 | awk -F'\t' '{ printf "  %7.2fG  ~/%s\n", $1/1048576, $2 }'
