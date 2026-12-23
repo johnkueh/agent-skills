@@ -100,7 +100,7 @@
     },
     {
       "name": "system-disk-cleanup",
-      "description": "Inspect and clean macOS disk usage. Use for low storage, disk-full problems, finding storage hogs, checking free space, or safely freeing space.",
+      "description": "Inspect and clean macOS disk usage on a dev Mac that runs coding agents: system and dev caches, agent worktrees, build artifacts and package stores. Use for low storage, disk full, finding storage hogs, checking free space, or safely freeing space.",
       "source": "./plugins/system-disk-cleanup"
     },
     {
