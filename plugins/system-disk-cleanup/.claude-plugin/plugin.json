@@ -1,6 +1,6 @@
 {
   "name": "system-disk-cleanup",
-  "version": "2.6.1",
+  "version": "2.6.2",
   "description": "Investigate macOS disk usage, storage growth, APFS sharing, duplicate files, coding agent worktrees, developer tools and caches with DiskLens. Use for low storage, large files, cleanup previews and approved cleanup.",
   "author": {
     "name": "John Kueh",
