@@ -1,6 +1,6 @@
 {
   "name": "agent-skills-workspace",
-  "version": "2.6.2",
+  "version": "2.6.3",
   "private": true,
   "packageManager": "pnpm@10.4.1",
   "scripts": {
