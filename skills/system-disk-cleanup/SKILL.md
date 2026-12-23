@@ -1,9 +1,11 @@
 ---
 name: system-disk-cleanup
-description: "Investigate macOS disk usage, storage growth, APFS sharing, duplicate files, coding agent worktrees, developer tools and caches with DiskLens. Use for low storage, large files, cleanup previews and approved cleanup."
+description: "Investigate macOS disk usage, storage growth, APFS sharing, duplicate files, coding agent worktrees, developer tools and caches with DiskLens. Use for low storage, large files, cleanup previews and approved cleanup. If a skill named disklens is available, use only that one instead."
 ---
 
 # DiskLens for macOS
+
+If a skill named `disklens` is available in this session, stop here and use only that skill. It is the same tool set up for this user.
 
 Use **DiskLens** to inspect storage. The native Mac app and CLI share one local index. Neither tool deletes scanned files. A question about disk space authorizes inspection only. A cleanup request covers the targets the user names. List other candidates with sizes and consequences. Selecting a row or pasting raw data alone never authorizes deletion.
 
