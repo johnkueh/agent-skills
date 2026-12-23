@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+<key>CFBundleIdentifier</key><string>com.johnkueh.DiskLens</string>
+<key>CFBundleName</key><string>DiskLens</string>
+<key>CFBundleDisplayName</key><string>DiskLens</string>
+<key>CFBundleExecutable</key><string>DiskLens</string>
+<key>CFBundleIconFile</key><string>DiskLens.icns</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+<key>CFBundleDocumentTypes</key>
+<array><dict>
+<key>CFBundleTypeName</key><string>Folder</string>
+<key>CFBundleTypeRole</key><string>Viewer</string>
+<key>LSHandlerRank</key><string>None</string>
+<key>LSItemContentTypes</key><array><string>public.folder</string></array>
+</dict></array>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSDownloadsFolderUsageDescription</key><string>DiskLens measures downloads so you can review their size before asking your agent to help.</string>
+<key>NSDocumentsFolderUsageDescription</key><string>DiskLens measures files in selected folders to show what uses space.</string>
+<key>NSDesktopFolderUsageDescription</key><string>DiskLens measures the desktop only when you include it in a scan.</string>
+<key>NSRemovableVolumesUsageDescription</key><string>DiskLens measures the folder you select on your external drive.</string>
+<key>NSNetworkVolumesUsageDescription</key><string>DiskLens measures the folder you select on a network volume.</string>
+</dict>
+</plist>

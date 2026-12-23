@@ -58,7 +58,7 @@ function manifest(name, description) {
 }
 
 function codexManifest(name, description) {
-  const displayName = titleCase(name);
+  const displayName = name === "system-disk-cleanup" ? "DiskLens" : titleCase(name);
   return {
     ...manifest(name, description),
     skills: "./skills/",
@@ -155,7 +155,7 @@ for (const name of skillNames) {
   if (!description) throw new Error(`${name}: empty description`);
   descriptions.set(name, description);
 
-  const displayName = titleCase(name);
+  const displayName = name === "system-disk-cleanup" ? "DiskLens" : titleCase(name);
   mkdirSync(join(skillDir, "agents"), { recursive: true });
   writeFileSync(
     join(skillDir, "agents", "openai.yaml"),

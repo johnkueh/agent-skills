@@ -1,7 +1,7 @@
 {
   "name": "system-disk-cleanup",
-  "version": "2.6.0",
-  "description": "Inspect and clean macOS disk usage on a dev Mac that runs coding agents: system and dev caches, agent worktrees, build artifacts and package stores. Use for low storage, disk full, finding storage hogs, checking free space, or safely freeing space.",
+  "version": "2.6.1",
+  "description": "Investigate macOS disk usage, storage growth, APFS sharing, duplicate files, coding agent worktrees, developer tools and caches with DiskLens. Use for low storage, large files, cleanup previews and approved cleanup.",
   "author": {
     "name": "John Kueh",
     "url": "https://github.com/johnkueh"

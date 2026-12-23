@@ -82,7 +82,7 @@ These are the ones that earned a permanent spot in my setup. They lean on real k
 
 | Skill | What it does |
 |---|---|
-| [`system-disk-cleanup`](skills/system-disk-cleanup) | Find what's eating your disk and clear it safely. |
+| [`system-disk-cleanup`](skills/system-disk-cleanup) | Use DiskLens to see what fills your Mac and select files for an agent to review. |
 | [`system-memory-cleanup`](skills/system-memory-cleanup) | Spot CPU and memory hogs, and clean up orphaned processes. |
 
 ## Installing one skill vs. all of them
