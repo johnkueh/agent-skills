@@ -62,7 +62,7 @@ export async function generateNativeImage(request) {
   const args = [
     "exec", "--ignore-user-config", "--ephemeral", "--skip-git-repo-check",
     "--sandbox", "workspace-write", "--cd", workdir,
-    "--model", "gpt-6-astra", "--config", 'model_reasoning_effort="medium"',
+    "--model", "gpt-6.3-astra", "--config", 'model_reasoning_effort="medium"',
     "--config", 'forced_login_method="chatgpt"', "--enable", "image_generation", "--json",
     ...refs.flatMap((path) => ["--image", path]), "-",
   ];
