@@ -337,6 +337,15 @@ export class Store {
     return out;
   }
 
+  /** Point every stored citation of a wrapped URL at its real source. */
+  updateCitationUrl(from: string, url: string, domain: string): void {
+    this.db.query("UPDATE citations SET url = ?, domain = ? WHERE url = ?").run(url, domain, from);
+  }
+
+  citationUrls(): string[] {
+    return (this.db.query("SELECT DISTINCT url FROM citations").all() as { url: string }[]).map((r) => r.url);
+  }
+
   check(id: number): CheckRow | null {
     return (this.db.query("SELECT * FROM checks WHERE id = ?").get(id) as CheckRow | null) ?? null;
   }

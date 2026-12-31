@@ -10,9 +10,9 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import { buildReport, checkRecord } from "./analyze.ts";
-import { DEFAULT_PLATFORMS, PLATFORMS, callPlatform, platformById, type PlatformDef } from "./platforms.ts";
+import { DEFAULT_PLATFORMS, PLATFORMS, callPlatform, isRedirect, platformById, resolveRedirect, type PlatformDef } from "./platforms.ts";
 import { COUNTRY_LOCATION, defaultConfig, runConfig, Store, type CheckRow } from "./store.ts";
-import { cleanDomain, mapLimit, pct, table, toCsv, usd } from "./util.ts";
+import { cleanDomain, hostOf, mapLimit, pct, table, toCsv, usd } from "./util.ts";
 
 const HELP = `aeo: AI answer-engine citation tracking (data in ./.aeo/)
 
@@ -30,6 +30,7 @@ const HELP = `aeo: AI answer-engine citation tracking (data in ./.aeo/)
   cost [--days 30] [--by platform|day|provider] [--json]
   export [--what checks|citations] [--format jsonl|csv] [--days 30] [-o file]
   raw <check_id>                            print the stored raw request/response
+  resolve                                   follow stored Google redirect links to their real source (free)
 `;
 
 const cwd = process.cwd();
@@ -417,6 +418,20 @@ function cmdRaw(args: string[]) {
   console.log(JSON.stringify(store.readRaw(c.raw_path), null, 2));
 }
 
+/** Repair checks stored before wrapped links were followed. Free: no provider is called. */
+async function cmdResolve() {
+  const store = Store.open(cwd);
+  const wrapped = store.citationUrls().filter(isRedirect);
+  let done = 0;
+  await mapLimit(wrapped, 8, async (from) => {
+    const url = await resolveRedirect(from).catch(() => null);
+    if (!url) return;
+    store.updateCitationUrl(from, url, hostOf(url));
+    done++;
+  });
+  console.log(`${done} of ${wrapped.length} wrapped source links resolved`);
+}
+
 const commands: Record<string, (args: string[]) => unknown> = {
   init: cmdInit,
   setup: cmdInit,
@@ -434,6 +449,7 @@ const commands: Record<string, (args: string[]) => unknown> = {
   cost: cmdCost,
   export: cmdExport,
   raw: cmdRaw,
+  resolve: cmdResolve,
 };
 
 const handler = cmd ? commands[cmd] : undefined;
