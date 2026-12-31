@@ -98,6 +98,7 @@ directory. Answers are stochastic: judge rates over 7-30 days, not single runs.
 | Spend | `aeo cost --by platform` (or `day`, `provider`) |
 | Load elsewhere | `aeo export --format jsonl\|csv [--what checks\|citations] -o file` |
 | Why did this check look wrong | `aeo raw <check_id>` |
+| Sources all show as `google.com` | `aeo resolve` (free, repairs stored checks) |
 
 `report` columns: **cited** = own domain (or a subdomain) in the answer's
 sources; **named** = a brand term or the domain appears in the answer prose
@@ -118,6 +119,12 @@ command takes `--json`.
   The CLI follows them to the real URL and falls back to the chunk title's
   domain. Gemini 2.5 models are closed to new API users; default is
   `gemini-3.5-flash-lite` (first 5,000 searches/month free, then $14/1k).
+- **Google wraps AI Overview sources** as `google.com/goto?url=…` (seen from
+  December 2026). The CLI follows them to the real page. Checks stored by an
+  older version count every source as `google.com`, so your own citations read
+  as zero: run `aeo resolve` once in that project.
+- **Perplexity returns every page it read as a source** (usually 10), used in the
+  answer or not. "Cited" there means listed as a source.
 - **Brand-name lookalikes** show up in `competitors` (e.g. a similarly named
   domain). That's a real visibility problem worth reporting.
 - **Live endpoints only.** DataForSEO's standard queue is cheaper (scraper and AI

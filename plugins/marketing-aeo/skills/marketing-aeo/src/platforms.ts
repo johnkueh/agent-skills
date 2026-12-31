@@ -101,6 +101,10 @@ function arr(x: unknown): any[] {
   return Array.isArray(x) ? x : [];
 }
 
+function isGoogleGoto(url: string): boolean {
+  return /^https?:\/\/(www\.)?google\.com\/goto\?/i.test(url);
+}
+
 class CitationList {
   private seen = new Map<string, Citation>();
 
@@ -112,7 +116,10 @@ class CitationList {
       if (existing.kind === "retrieved" && kind === "source") existing.kind = "source";
       return;
     }
-    const domain = hostOf(url) || (typeof domainHint === "string" ? domainHint.replace(/^www\./, "") : "");
+    const hint = typeof domainHint === "string" ? domainHint.trim().toLowerCase().replace(/^www\./, "") : "";
+    // A wrapped link's own host says nothing about the source; use the hint when it is a host.
+    const useHint = isGoogleGoto(url) && /^[\w.-]+\.[a-z]{2,}$/.test(hint);
+    const domain = useHint ? hint : hostOf(url) || hint;
     this.seen.set(url, {
       url,
       domain,
@@ -214,13 +221,18 @@ export function parseDfsLlmResponses(json: unknown): Parsed {
 
 // --- DataForSEO SERP: Google AI Overview / AI Mode -------------------------
 
+/** Google wraps some sources as google.com/goto?url=<opaque>; `source` then holds a site name or its host. */
+function referenceHost(ref: J): unknown {
+  return isGoogleGoto(String(ref.url ?? "")) ? ref.source : ref.domain;
+}
+
 function collectReferences(node: unknown, cites: CitationList): void {
   if (Array.isArray(node)) {
     for (const n of node) collectReferences(n, cites);
     return;
   }
   const o = asObj(node);
-  for (const ref of arr(o.references)) cites.add(ref.url, ref.title, "source", ref.domain);
+  for (const ref of arr(o.references)) cites.add(ref.url, ref.title, "source", referenceHost(ref));
   for (const [k, v] of Object.entries(o)) {
     if (k !== "references" && v && typeof v === "object") collectReferences(v, cites);
   }
@@ -554,20 +566,37 @@ function authHeaders(p: PlatformDef): Record<string, string> {
   }
 }
 
-/** Follow Gemini grounding redirects (free HEAD/GET, no body) to the real source URL. */
+/** Links that hide the real source: Gemini grounding redirects and Google's /goto wrapper on AI Overview sources. */
+export function isRedirect(url: string): boolean {
+  return hostOf(url) === GEMINI_REDIRECT_HOST || isGoogleGoto(url);
+}
+
+/** Follow one wrapped link (free GET, no body) to the real source URL, or null. google.com/goto hops via www first. */
+export async function resolveRedirect(url: string): Promise<string | null> {
+  let current = url;
+  for (let hop = 0; hop < 3 && isRedirect(current); hop++) {
+    const res = await fetch(current, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(10_000) });
+    const loc = res.headers.get("location");
+    if (!loc || !/^https?:\/\//.test(loc)) return null;
+    current = loc;
+  }
+  // A Google page that isn't /goto is a consent or block page, not the source.
+  if (isRedirect(current) || /^https?:\/\/(www\.|consent\.)?google\.com\/(sorry|ml)\b/.test(current)) return null;
+  return normalizeUrl(current);
+}
+
 async function resolveRedirects(parsed: Parsed): Promise<void> {
   await Promise.all(
     parsed.citations.map(async (c) => {
-      if (hostOf(c.url) !== GEMINI_REDIRECT_HOST) return;
+      if (!isRedirect(c.url)) return;
       try {
-        const res = await fetch(c.url, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(10_000) });
-        const loc = res.headers.get("location");
-        if (loc && /^https?:\/\//.test(loc)) {
-          c.url = normalizeUrl(loc);
-          c.domain = hostOf(c.url) || c.domain;
+        const url = await resolveRedirect(c.url);
+        if (url) {
+          c.url = url;
+          c.domain = hostOf(url) || c.domain;
         }
       } catch {
-        // keep the redirect URL; domain already falls back to the chunk title
+        // keep the wrapped URL; domain already falls back to the source name or chunk title
       }
     }),
   );
@@ -619,7 +648,7 @@ export async function callPlatform(p: PlatformDef, query: string, cfg: RunConfig
       }
       const parsed = p.parse(json);
       parsed.costUsd += spent;
-      if (p.provider === "gemini") await resolveRedirects(parsed);
+      await resolveRedirects(parsed);
       return { request: body, response: json, parsed, latencyMs: Date.now() - started };
     } catch (e) {
       lastError = e;

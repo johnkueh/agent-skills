@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { analyzeCheck, buildReport, proseOnly } from "./analyze.ts";
 import {
   parseAnthropic,
+  isRedirect,
   parseDfsAiOverview,
   parseDfsLlmResponses,
   parseDfsScraper,
@@ -12,6 +13,7 @@ import {
   parseOpenAI,
   PLATFORMS,
   ProviderError,
+  resolveRedirect,
   type Parsed,
 } from "./platforms.ts";
 import { defaultConfig, runConfig, Store, type CheckRow, type CitationRow, type DomainRow } from "./store.ts";
@@ -66,6 +68,33 @@ describe("citation parsers (recorded responses)", () => {
     expect(p.answerPresent).toBe(true);
     expect(sources(p).length).toBe(10);
     expect(sources(p).map((c) => c.domain)).toContain("medical.lilly.com");
+  });
+
+  test("Google AI Overview: wrapped google.com/goto links take the host from the source name", () => {
+    const ref = (source: string, id: string) => ({ type: "ai_overview_reference", source, domain: "google.com", url: `https://google.com/goto?url=${id}`, title: id });
+    const p = parseDfsAiOverview({
+      status_code: 20000,
+      tasks: [{ status_code: 20000, cost: 0.002, result: [{ items: [{ type: "ai_overview", markdown: "a", references: [ref("www.example.com", "a"), ref("GoodRx", "b")] }] }] }],
+    });
+    expect(sources(p).map((c) => c.domain)).toEqual(["example.com", "google.com"]);
+    expect(sources(p).every((c) => isRedirect(c.url))).toBe(true);
+    expect(isRedirect("https://support.google.com/goto?url=a")).toBe(false);
+  });
+
+  test("resolveRedirect follows both hops and rejects Google's own pages", async () => {
+    const real = globalThis.fetch;
+    const hops: Record<string, string> = {
+      "https://google.com/goto?url=a": "https://www.google.com/goto?url=a",
+      "https://www.google.com/goto?url=a": "https://www.example.com/page?utm_source=x",
+      "https://google.com/goto?url=blocked": "https://www.google.com/sorry/index",
+    };
+    globalThis.fetch = (async (u: string) => new Response(null, { status: 302, headers: { location: hops[u] ?? "" } })) as unknown as typeof fetch;
+    try {
+      expect(await resolveRedirect("https://google.com/goto?url=a")).toBe("https://www.example.com/page");
+      expect(await resolveRedirect("https://google.com/goto?url=blocked")).toBeNull();
+    } finally {
+      globalThis.fetch = real;
+    }
   });
 
   test("DataForSEO Google SERP without an AI Overview is a valid empty answer", () => {
